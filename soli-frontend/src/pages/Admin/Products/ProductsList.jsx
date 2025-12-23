@@ -6,10 +6,9 @@ import {
   FiTrash2,
   FiSearch,
   FiRefreshCw,
-  FiCheck,
-  FiX
+  FiLayers
 } from 'react-icons/fi';
-import { ingredientService } from '../../../services/api';
+import { recipeService } from '../../../services/api';
 import Modal from '../../../components/Modal';
 import './Products.css';
 
@@ -19,13 +18,12 @@ export default function ProductsList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [showInactive, setShowInactive] = useState(false);
   const [deleteModal, setDeleteModal] = useState({ open: false, product: null });
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     loadProducts();
-  }, [showInactive]);
+  }, []);
 
   useEffect(() => {
     filterProducts();
@@ -35,10 +33,10 @@ export default function ProductsList() {
     try {
       setLoading(true);
       setError(null);
-      const data = await ingredientService.getAll(!showInactive);
+      const data = await recipeService.getAll();
       setProducts(data);
     } catch (err) {
-      setError('Erro ao carregar ingredientes');
+      setError('Erro ao carregar produtos');
       console.error(err);
     } finally {
       setLoading(false);
@@ -55,7 +53,7 @@ export default function ProductsList() {
     const filtered = products.filter(
       (p) =>
         p.name.toLowerCase().includes(term) ||
-        p.supplier_name?.toLowerCase().includes(term)
+        p.notes?.toLowerCase().includes(term)
     );
     setFilteredProducts(filtered);
   };
@@ -65,22 +63,15 @@ export default function ProductsList() {
 
     try {
       setDeleting(true);
-      await ingredientService.delete(deleteModal.product.id);
+      await recipeService.delete(deleteModal.product.id);
       setDeleteModal({ open: false, product: null });
       loadProducts();
     } catch (err) {
-      setError('Erro ao remover ingrediente');
+      setError('Erro ao remover produto');
       console.error(err);
     } finally {
       setDeleting(false);
     }
-  };
-
-  const formatCurrency = (value) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL'
-    }).format(value || 0);
   };
 
   const unitLabels = {
@@ -93,14 +84,14 @@ export default function ProductsList() {
     <div className="products-page">
       <div className="products-header">
         <div>
-          <h1>Gerenciar Ingredientes</h1>
+          <h1>Gerenciar Produtos</h1>
           <p className="products-subtitle">
-            Adicione, edite ou remova ingredientes da vitrine
+            Adicione, edite ou remova produtos da vitrine
           </p>
         </div>
         <Link to="/admin/products/new" className="btn btn-primary">
           <FiPlus size={18} />
-          Novo Ingrediente
+          Novo Produto
         </Link>
       </div>
 
@@ -111,7 +102,7 @@ export default function ProductsList() {
           <FiSearch size={18} />
           <input
             type="text"
-            placeholder="Buscar por nome ou fornecedor..."
+            placeholder="Buscar por nome ou descrição..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="form-input"
@@ -119,15 +110,6 @@ export default function ProductsList() {
         </div>
 
         <div className="filter-options">
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={showInactive}
-              onChange={(e) => setShowInactive(e.target.checked)}
-            />
-            Mostrar inativos
-          </label>
-
           <button className="btn btn-outline btn-sm" onClick={loadProducts}>
             <FiRefreshCw size={16} />
             Atualizar
@@ -138,7 +120,7 @@ export default function ProductsList() {
       {loading ? (
         <div className="loading-container">
           <div className="spinner"></div>
-          <p>Carregando ingredientes...</p>
+          <p>Carregando produtos...</p>
         </div>
       ) : filteredProducts.length === 0 ? (
         <div className="empty-products">
@@ -151,11 +133,11 @@ export default function ProductsList() {
           ) : (
             <>
               <span className="empty-emoji">🌿</span>
-              <h3>Nenhum ingrediente cadastrado</h3>
-              <p>Comece adicionando seu primeiro ingrediente</p>
+              <h3>Nenhum produto cadastrado</h3>
+              <p>Comece adicionando seu primeiro produto</p>
               <Link to="/admin/products/new" className="btn btn-primary">
                 <FiPlus size={18} />
-                Adicionar Ingrediente
+                Adicionar Produto
               </Link>
             </>
           )}
@@ -166,33 +148,31 @@ export default function ProductsList() {
             <thead>
               <tr>
                 <th>Nome</th>
-                <th>Unidade</th>
-                <th>Custo/Unidade</th>
-                <th>Fornecedor</th>
-                <th>Status</th>
+                <th>Descrição</th>
+                <th>Rendimento</th>
+                <th>Ingredientes</th>
                 <th>Ações</th>
               </tr>
             </thead>
             <tbody>
               {filteredProducts.map((product) => (
-                <tr key={product.id} className={!product.active ? 'inactive' : ''}>
+                <tr key={product.id}>
                   <td>
                     <span className="product-name">{product.name}</span>
                   </td>
-                  <td>{unitLabels[product.unit] || product.unit}</td>
-                  <td>{formatCurrency(product.cost_per_unit)}</td>
-                  <td>{product.supplier_name || '-'}</td>
                   <td>
-                    <span className={`badge ${product.active ? 'badge-success' : 'badge-error'}`}>
-                      {product.active ? (
-                        <>
-                          <FiCheck size={12} /> Ativo
-                        </>
-                      ) : (
-                        <>
-                          <FiX size={12} /> Inativo
-                        </>
-                      )}
+                    <span className="product-notes">
+                      {product.notes || '-'}
+                    </span>
+                  </td>
+                  <td>
+                    {Number(product.yield_quantity).toFixed(0)}{' '}
+                    {unitLabels[product.yield_unit] || product.yield_unit}
+                  </td>
+                  <td>
+                    <span className="badge badge-primary">
+                      <FiLayers size={12} />
+                      {product.items?.length || 0}
                     </span>
                   </td>
                   <td>
@@ -229,11 +209,11 @@ export default function ProductsList() {
       >
         <div className="delete-modal-content">
           <p>
-            Tem certeza que deseja remover o ingrediente{' '}
+            Tem certeza que deseja remover o produto{' '}
             <strong>{deleteModal.product?.name}</strong>?
           </p>
           <p className="delete-warning">
-            Esta ação irá desativar o ingrediente. Ele não aparecerá mais na vitrine.
+            Esta ação não pode ser desfeita. O produto será removido permanentemente.
           </p>
           <div className="delete-modal-actions">
             <button

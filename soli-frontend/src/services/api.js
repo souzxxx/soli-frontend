@@ -141,8 +141,21 @@ export const dashboardService = {
   },
 };
 
-// Receitas
+// Receitas (Produtos)
 export const recipeService = {
+  // Endpoint público para a vitrine (não requer autenticação)
+  getPublic: async () => {
+    const response = await api.get('/recipes/public', { params: { limit: 100 } });
+    return response.data;
+  },
+
+  // Endpoint público para detalhes com ingredientes
+  getPublicById: async (id) => {
+    const response = await api.get(`/recipes/public/${id}`);
+    return response.data;
+  },
+
+  // Endpoints protegidos para admin
   getAll: async () => {
     const response = await api.get('/recipes', { params: { limit: 100 } });
     return response.data;
@@ -165,6 +178,22 @@ export const recipeService = {
 
   update: async (id, data) => {
     const response = await api.patch(`/recipes/${id}`, data);
+    return response.data;
+  },
+
+  delete: async (id) => {
+    const response = await api.delete(`/recipes/${id}`);
+    return response.data;
+  },
+
+  // Gerenciar ingredientes da receita
+  addItem: async (recipeId, data) => {
+    const response = await api.post(`/recipes/${recipeId}/items`, data);
+    return response.data;
+  },
+
+  removeItem: async (recipeId, ingredientId) => {
+    const response = await api.delete(`/recipes/${recipeId}/items/${ingredientId}`);
     return response.data;
   },
 };

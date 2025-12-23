@@ -7,16 +7,17 @@ import {
   FiAlertTriangle,
   FiPlus,
   FiList,
-  FiRefreshCw
+  FiRefreshCw,
+  FiLayers
 } from 'react-icons/fi';
-import { dashboardService, ingredientService, inventoryService } from '../../../services/api';
+import { dashboardService, recipeService, ingredientService } from '../../../services/api';
 import './Dashboard.css';
 
 export default function Dashboard() {
   const [stats, setStats] = useState(null);
   const [alerts, setAlerts] = useState([]);
+  const [recipes, setRecipes] = useState([]);
   const [ingredients, setIngredients] = useState([]);
-  const [inventory, setInventory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -29,17 +30,17 @@ export default function Dashboard() {
       setLoading(true);
       setError(null);
 
-      const [statsData, alertsData, ingredientsData, inventoryData] = await Promise.all([
+      const [statsData, alertsData, recipesData, ingredientsData] = await Promise.all([
         dashboardService.getStats().catch(() => null),
         dashboardService.getLowStockAlerts(10).catch(() => []),
-        ingredientService.getAll(true).catch(() => []),
-        inventoryService.getBalance().catch(() => [])
+        recipeService.getAll().catch(() => []),
+        ingredientService.getAll(true).catch(() => [])
       ]);
 
       setStats(statsData);
       setAlerts(alertsData);
+      setRecipes(recipesData);
       setIngredients(ingredientsData);
-      setInventory(inventoryData);
     } catch (err) {
       setError('Erro ao carregar dados do dashboard');
       console.error(err);
@@ -72,7 +73,7 @@ export default function Dashboard() {
         <div>
           <h1>Painel Administrativo</h1>
           <p className="dashboard-subtitle">
-            Gerencie seus ingredientes e acompanhe as estatísticas
+            Gerencie seus produtos e acompanhe as estatísticas
           </p>
         </div>
         <button className="btn btn-outline" onClick={loadDashboardData}>
@@ -92,7 +93,17 @@ export default function Dashboard() {
             <FiPackage size={24} />
           </div>
           <div className="stat-info">
-            <span className="stat-label">Total de Ingredientes</span>
+            <span className="stat-label">Produtos Cadastrados</span>
+            <span className="stat-value">{recipes.length}</span>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon stat-icon-secondary">
+            <FiLayers size={24} />
+          </div>
+          <div className="stat-info">
+            <span className="stat-label">Ingredientes Ativos</span>
             <span className="stat-value">{ingredients.length}</span>
           </div>
         </div>
@@ -105,18 +116,6 @@ export default function Dashboard() {
             <span className="stat-label">Valor do Inventário</span>
             <span className="stat-value">
               {formatCurrency(stats?.total_inventory_value)}
-            </span>
-          </div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-icon stat-icon-info">
-            <FiTrendingUp size={24} />
-          </div>
-          <div className="stat-info">
-            <span className="stat-label">Produção Mensal</span>
-            <span className="stat-value">
-              {stats?.total_products_produced || 0} un
             </span>
           </div>
         </div>
@@ -138,10 +137,14 @@ export default function Dashboard() {
         <div className="actions-grid">
           <Link to="/admin/products/new" className="action-card">
             <FiPlus size={32} />
-            <span>Novo Ingrediente</span>
+            <span>Novo Produto</span>
           </Link>
           <Link to="/admin/products" className="action-card">
             <FiList size={32} />
+            <span>Gerenciar Produtos</span>
+          </Link>
+          <Link to="/admin/ingredients" className="action-card">
+            <FiLayers size={32} />
             <span>Gerenciar Ingredientes</span>
           </Link>
         </div>
@@ -175,78 +178,64 @@ export default function Dashboard() {
           )}
         </div>
 
-        {/* Recent Ingredients */}
+        {/* Recent Products (Recipes) */}
         <div className="dashboard-section">
           <h2>
             <FiPackage size={20} />
-            Ingredientes Recentes
+            Produtos Recentes
           </h2>
-          {ingredients.length === 0 ? (
+          {recipes.length === 0 ? (
             <div className="empty-section">
-              <p>Nenhum ingrediente cadastrado</p>
+              <p>Nenhum produto cadastrado</p>
               <Link to="/admin/products/new" className="btn btn-primary btn-sm">
                 <FiPlus size={16} />
-                Adicionar primeiro ingrediente
+                Adicionar primeiro produto
               </Link>
             </div>
           ) : (
             <div className="ingredients-list">
-              {ingredients.slice(0, 5).map((ingredient) => (
-                <div key={ingredient.id} className="ingredient-item">
+              {recipes.slice(0, 5).map((recipe) => (
+                <div key={recipe.id} className="ingredient-item">
                   <div className="ingredient-info">
-                    <span className="ingredient-name">{ingredient.name}</span>
+                    <span className="ingredient-name">{recipe.name}</span>
                     <span className="ingredient-price">
-                      {formatCurrency(ingredient.cost_per_unit)}/{ingredient.unit}
+                      Rende: {Number(recipe.yield_quantity).toFixed(0)} {recipe.yield_unit}
                     </span>
                   </div>
-                  <span className={`badge ${ingredient.active ? 'badge-success' : 'badge-error'}`}>
-                    {ingredient.active ? 'Ativo' : 'Inativo'}
+                  <span className="badge badge-primary">
+                    {recipe.items?.length || 0} ingredientes
                   </span>
                 </div>
               ))}
-              {ingredients.length > 5 && (
+              {recipes.length > 5 && (
                 <Link to="/admin/products" className="view-all-link">
-                  Ver todos os ingredientes →
+                  Ver todos os produtos →
                 </Link>
               )}
             </div>
           )}
         </div>
 
-        {/* Inventory Balance */}
+        {/* Production Stats */}
         <div className="dashboard-section full-width">
           <h2>
-            <FiDollarSign size={20} />
-            Balanço de Inventário
+            <FiTrendingUp size={20} />
+            Estatísticas de Produção
           </h2>
-          {inventory.length === 0 ? (
-            <div className="empty-section">
-              <p>Nenhum movimento de inventário registrado</p>
+          <div className="production-stats">
+            <div className="production-stat">
+              <span className="production-label">Produção Mensal</span>
+              <span className="production-value">
+                {stats?.total_products_produced || 0} unidades
+              </span>
             </div>
-          ) : (
-            <div className="inventory-table-container">
-              <table className="inventory-table">
-                <thead>
-                  <tr>
-                    <th>Ingrediente</th>
-                    <th>Balanço</th>
-                    <th>Unidade</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {inventory.slice(0, 10).map((item) => (
-                    <tr key={item.ingredient_id}>
-                      <td>{item.ingredient_name}</td>
-                      <td className={Number(item.balance) < 10 ? 'low-stock' : ''}>
-                        {Number(item.balance).toFixed(2)}
-                      </td>
-                      <td>{item.unit}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="production-stat">
+              <span className="production-label">Custo Mensal de Produção</span>
+              <span className="production-value">
+                {formatCurrency(stats?.monthly_production_cost)}
+              </span>
             </div>
-          )}
+          </div>
         </div>
       </div>
     </div>

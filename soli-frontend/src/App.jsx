@@ -8,6 +8,7 @@ import Home from './pages/Home';
 import Login from './pages/Login';
 import Dashboard from './pages/Admin/Dashboard';
 import { ProductsList, ProductForm } from './pages/Admin/Products';
+import { IngredientsList, IngredientForm } from './pages/Admin/Ingredients';
 
 function App() {
   return (
@@ -28,6 +29,8 @@ function App() {
                 </ProtectedRoute>
               }
             />
+
+            {/* Products (Recipes) */}
             <Route
               path="/admin/products"
               element={
@@ -49,6 +52,32 @@ function App() {
               element={
                 <ProtectedRoute>
                   <ProductForm />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Ingredients */}
+            <Route
+              path="/admin/ingredients"
+              element={
+                <ProtectedRoute>
+                  <IngredientsList />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/ingredients/new"
+              element={
+                <ProtectedRoute>
+                  <IngredientForm />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/ingredients/:id/edit"
+              element={
+                <ProtectedRoute>
+                  <IngredientForm />
                 </ProtectedRoute>
               }
             />

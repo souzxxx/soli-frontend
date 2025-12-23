@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { FiDroplet, FiHeart, FiGlobe } from 'react-icons/fi';
 import ProductCard from '../../components/ProductCard';
-import { ingredientService } from '../../services/api';
+import ProductDetailModal from '../../components/ProductDetailModal';
+import { recipeService } from '../../services/api';
 import './Home.css';
 
 export default function Home() {
@@ -9,6 +10,8 @@ export default function Home() {
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
     loadProducts();
@@ -17,10 +20,10 @@ export default function Home() {
   const loadProducts = async () => {
     try {
       setLoading(true);
-      // Usa endpoint público (não requer autenticação)
-      const data = await ingredientService.getPublic();
+      // Usa endpoint público de recipes (produtos)
+      const data = await recipeService.getPublic();
       setProducts(data);
-      // Pega os 4 primeiros como destaques (pode ser configurado no backend futuramente)
+      // Pega os 4 primeiros como destaques
       setFeaturedProducts(data.slice(0, 4));
     } catch (err) {
       setError('Não foi possível carregar os produtos. Tente novamente mais tarde.');
@@ -28,6 +31,16 @@ export default function Home() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleViewDetails = (product) => {
+    setSelectedProduct(product);
+    setModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setModalOpen(false);
+    setSelectedProduct(null);
   };
 
   return (
@@ -61,28 +74,24 @@ export default function Home() {
       </section>
 
       {/* Featured Products */}
-      {featuredProducts.length > 0 && (
+      {!loading && featuredProducts.length > 0 && (
         <section className="featured-section">
           <div className="container">
             <h2 className="section-title">Destaques</h2>
             <p className="section-subtitle">
-              Conheça nossos ingredientes mais especiais
+              Conheça nossos produtos mais especiais
             </p>
 
-            {loading ? (
-              <div className="loading-container">
-                <div className="spinner"></div>
-                <p>Carregando produtos...</p>
-              </div>
-            ) : error ? (
-              <div className="alert alert-error">{error}</div>
-            ) : (
-              <div className="products-grid grid grid-4">
-                {featuredProducts.map((product) => (
-                  <ProductCard key={product.id} product={product} featured />
-                ))}
-              </div>
-            )}
+            <div className="products-grid grid grid-4">
+              {featuredProducts.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  featured
+                  onViewDetails={handleViewDetails}
+                />
+              ))}
+            </div>
           </div>
         </section>
       )}
@@ -100,9 +109,9 @@ export default function Home() {
                 vulnerabilidade social.
               </p>
               <p>
-                Nossos ingredientes são cuidadosamente selecionados, priorizando
-                fornecedores locais e práticas sustentáveis. Sem plástico, sem
-                crueldade animal, apenas ingredientes puros e naturais.
+                Nossos produtos são cuidadosamente desenvolvidos com ingredientes
+                naturais e sustentáveis. Sem plástico, sem crueldade animal,
+                apenas o melhor da natureza.
               </p>
             </div>
             <div className="about-image">
@@ -115,9 +124,9 @@ export default function Home() {
       {/* All Products */}
       <section className="products-section">
         <div className="container">
-          <h2 className="section-title">Nossos Ingredientes</h2>
+          <h2 className="section-title">Nossos Produtos</h2>
           <p className="section-subtitle">
-            Ingredientes naturais e de qualidade para cosméticos sólidos
+            Cosméticos sólidos artesanais feitos com ingredientes naturais
           </p>
 
           {loading ? (
@@ -136,7 +145,11 @@ export default function Home() {
           ) : (
             <div className="products-grid grid grid-4">
               {products.map((product) => (
-                <ProductCard key={product.id} product={product} />
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onViewDetails={handleViewDetails}
+                />
               ))}
             </div>
           )}
@@ -149,12 +162,19 @@ export default function Home() {
           <div className="cta-content">
             <h2>Faça Parte Dessa Mudança</h2>
             <p>
-              Cada ingrediente que utilizamos conta uma história de sustentabilidade
-              e impacto social. Junte-se a nós nessa jornada.
+              Cada produto que você escolhe conta uma história de sustentabilidade
+              e impacto social. Junte-se a nós nessa jornada por um mundo melhor.
             </p>
           </div>
         </div>
       </section>
+
+      {/* Product Detail Modal */}
+      <ProductDetailModal
+        isOpen={modalOpen}
+        onClose={handleCloseModal}
+        product={selectedProduct}
+      />
     </div>
   );
 }

@@ -1,7 +1,7 @@
-import { FiPackage } from 'react-icons/fi';
+import { FiPackage, FiEye } from 'react-icons/fi';
 import './ProductCard.css';
 
-export default function ProductCard({ product, featured = false }) {
+export default function ProductCard({ product, featured = false, onViewDetails }) {
   const unitLabels = {
     g: 'gramas',
     ml: 'ml',
@@ -20,6 +20,12 @@ export default function ProductCard({ product, featured = false }) {
       'cera': '🕯️',
       'argila': '🏺',
       'sal': '🧂',
+      'esfoliante': '✨',
+      'bálsamo': '💋',
+      'protetor': '☀️',
+      'creme': '🧴',
+      'loção': '💧',
+      'máscara': '🎭',
     };
 
     const nameLower = name.toLowerCase();
@@ -42,25 +48,26 @@ export default function ProductCard({ product, featured = false }) {
       <div className="product-info">
         <h3 className="product-name">{product.name}</h3>
 
+        {product.notes && (
+          <p className="product-description">{product.notes}</p>
+        )}
+
         <div className="product-details">
           <div className="product-unit">
             <FiPackage size={14} />
-            <span>Unidade: {unitLabels[product.unit] || product.unit}</span>
+            <span>
+              Rende: {Number(product.yield_quantity).toFixed(0)} {unitLabels[product.yield_unit] || product.yield_unit}
+            </span>
           </div>
-
-          {product.supplier_name && (
-            <p className="product-supplier">
-              Fornecedor: {product.supplier_name}
-            </p>
-          )}
         </div>
 
-        <div className="product-price">
-          <span className="price-label">Custo por unidade:</span>
-          <span className="price-value">
-            R$ {Number(product.cost_per_unit).toFixed(2)}
-          </span>
-        </div>
+        <button
+          className="btn btn-outline btn-sm product-btn"
+          onClick={() => onViewDetails && onViewDetails(product)}
+        >
+          <FiEye size={16} />
+          Ver Ingredientes
+        </button>
       </div>
     </div>
   );

@@ -82,6 +82,11 @@
   color: var(--color-warning);
 }
 
+.stat-icon-secondary {
+  background-color: rgba(143, 168, 111, 0.1);
+  color: var(--color-secondary);
+}
+
 .stat-info {
   display: flex;
   flex-direction: column;
@@ -284,4 +289,32 @@
 .inventory-table .low-stock {
   color: var(--color-error);
   font-weight: 600;
+}
+
+/* Production Stats */
+.production-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--spacing-lg);
+}
+
+.production-stat {
+  background-color: var(--color-cream);
+  padding: var(--spacing-lg);
+  border-radius: var(--border-radius-md);
+  text-align: center;
+}
+
+.production-label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--color-gray);
+  margin-bottom: var(--spacing-sm);
+}
+
+.production-value {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-primary-dark);
 }
